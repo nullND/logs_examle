@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Отчёт о тестировании конвертации (демонстрация дизайна)</title>
+    <style>
+        /* === ОСНОВНЫЕ СТИЛИ (как в скрипте) === */
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            margin: 20px;
+            background-color: #f9fafb;
+            color: #1e293b;
+            line-height: 1.5;
+        }
+
+        h1 {
+            color: #0f172a;
+            font-size: 28px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 10px;
+        }
+
+        /* Блок общего результата */
+        .test-status {
+            font-size: 22px;
+            font-weight: 700;
+            margin-bottom: 20px;
+            padding: 12px 20px;
+            border-radius: 10px;
+            background-color: #ffffff;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+            display: inline-block;
+        }
+        .test-status span {
+            font-weight: 800;
+        }
+
+        /* Блок сводки */
+        .summary {
+            background-color: #ffffff;
+            padding: 20px 25px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+            border: 1px solid #e9eef2;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 30px;
+            align-items: center;
+        }
+        .summary p {
+            margin: 5px 0;
+            font-size: 16px;
+            color: #334155;
+        }
+        .summary strong {
+            color: #0f172a;
+        }
+        .success {
+            color: #0d9488;
+            font-weight: 700;
+        }
+        .fail {
+            color: #dc2626;
+            font-weight: 700;
+        }
+        .rate {
+            font-weight: 700;
+            font-size: 1.1em;
+        }
+
+        /* Таблица */
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            background-color: #ffffff;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 14px rgba(0,0,0,0.06);
+            margin-bottom: 25px;
+        }
+        th, td {
+            border: 1px solid #e2e8f0;
+            padding: 12px 14px;
+            text-align: left;
+            vertical-align: middle;
+            font-size: 14px;
+        }
+        th {
+            background-color: #f1f5f9;
+            font-weight: 700;
+            color: #0f172a;
+            text-transform: uppercase;
+            font-size: 13px;
+            letter-spacing: 0.3px;
+        }
+        tr:nth-child(even) {
+            background-color: #f8fafc;
+        }
+        tr:hover {
+            background-color: #f1f9fe;
+        }
+
+        /* Статусы строк */
+        .status-ok {
+            background-color: #e6f7ec !important;
+        }
+        .status-error {
+            background-color: #fee9e9 !important;
+            cursor: pointer;
+            transition: background-color 0.15s;
+        }
+        .status-error:hover {
+            background-color: #fdd8d8 !important;
+        }
+
+        /* Расширяемая строка с ошибкой */
+        .error-row {
+            display: none;
+            background-color: #fff9e6 !important;
+        }
+        .error-row td {
+            white-space: pre-wrap;
+            font-family: 'JetBrains Mono', 'Consolas', monospace;
+            font-size: 13px;
+            border-top: 2px solid #eab308;
+            padding: 16px 18px;
+            background-color: #fffbeb;
+            color: #1e293b;
+            line-height: 1.6;
+        }
+        .error-message {
+            max-width: 100%;
+            overflow-x: auto;
+        }
+        .error-message pre {
+            margin: 0 0 12px 0;
+            background-color: #fef9e7;
+            padding: 10px;
+            border-radius: 6px;
+            border-left: 4px solid #eab308;
+        }
+
+        /* Ссылка на логи */
+        .log-link {
+            margin-top: 8px;
+            padding: 8px 12px;
+            background-color: #eef2f6;
+            border-radius: 6px;
+            display: inline-block;
+            font-size: 13px;
+        }
+        .log-link a {
+            color: #2563eb;
+            text-decoration: none;
+            font-weight: 600;
+        }
+        .log-link a:hover {
+            text-decoration: underline;
+        }
+        .log-link em {
+            color: #64748b;
+            font-style: italic;
+        }
+
+        .status-link {
+            color: #b91c1c;
+            text-decoration: underline;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        /* Адаптив */
+        @media (max-width: 850px) {
+            .summary {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 10px;
+            }
+            table {
+                font-size: 12px;
+            }
+        }
+    </style>
+    <script>
+        function toggleError(rowId) {
+            const row = document.getElementById(rowId);
+            if (row.style.display === "none" || row.style.display === "") {
+                row.style.display = "table-row";
+            } else {
+                row.style.display = "none";
+            }
+        }
+    </script>
+</head>
+<body>
+    <h1>Отчёт об автоматическом тестировании конвертаций</h1>
+
+    <!-- Общий статус теста -->
+    <div class="test-status">
+        Общий результат: <span style="color: #dc2626;">ТЕСТ НЕ ПРОЙДЕН</span>
+    </div>
+
+    <!-- Сводная информация -->
+    <div class="summary">
+        <p><strong>Дата и время теста:</strong> 2026-05-21T13:15:30.482123</p>
+        <p><strong>Всего запросов:</strong> 8</p>
+        <p><strong>Успешно:</strong> 6 <span class="success rate">(75.0%)</span></p>
+        <p><strong>Ошибок:</strong> <span class="fail">2</span></p>
+    </div>
+
+    <!-- Детализация по запросам -->
+    <h2 style="color: #1e293b; font-size: 22px; margin-top: 30px;">Детализация по запросам</h2>
+    <table>
+        <thead>
+             <tr>
+                <th>№</th>
+                <th>Входной формат</th>
+                <th>Выходной формат</th>
+                <th>Входной файл</th>
+                <th>Выходной файл</th>
+                <th>Статус</th>
+                <th>Время (с)</th>
+            </tr>
+        </thead>
+        <tbody>
+            <!-- Успешный запрос 1 -->
+            <tr class="status-ok">
+                <td>1</td>
+                <td>operator_</td>
+                <td>horizont</td>
+                <td>Карта УЗ-03 12 2025.sit</td>
+                <td>test_operator__to_horizont_1716281730482.xml</td>
+                <td><span style="color:#0d9488; font-weight:bold;">OK</span></td>
+                <td>1.23</td>
+            </tr>
+            <!-- Успешный запрос 2 -->
+            <tr class="status-ok">
+                <td>2</td>
+                <td>operator_</td>
+                <td>integracia</td>
+                <td>Карта УЗ-03 12 2025.sit</td>
+                <td>test_operator__to_integracia_1716281731987.sit</td>
+                <td><span style="color:#0d9488; font-weight:bold;">OK</span></td>
+                <td>0.97</td>
+            </tr>
+            <!-- Запрос с ошибкой 3 -->
+            <tr class="status-error" onclick="toggleError('error_3')">
+                <td>3</td>
+                <td>operator_</td>
+                <td>ravelin</td>
+                <td>Карта УЗ-03 12 2025.sit</td>
+                <td>test_operator__to_ravelin_1716281733489.cvi</td>
+                <td><span class="status-link">ОШИБКА</span></td>
+                <td>2.14</td>
+            </tr>
+            <tr id="error_3" class="error-row">
+                <td colspan="7">
+                    <div class="error-message">
+                        <pre>HTTP 500 Internal Server Error
+URL: http://localhost:8080/process
+Response body:
+{"error": "Unsupported conversion path: operator_ -> ravelin"}</pre>
+                        <div class="log-link">
+                            <a href="server.log" target="_blank">Серверные логи</a>
+                        </div>
+                    </div>
+                </td>
+            </tr>
+
+            <!-- Успешный запрос 4 -->
+            <tr class="status-ok">
+                <td>4</td>
+                <td>ravelin</td>
+                <td>horizont</td>
+                <td>PI.cvi</td>
+                <td>test_ravelin_to_horizont_1716281735482.xml</td>
+                <td><span style="color:#0d9488; font-weight:bold;">OK</span></td>
+                <td>1.56</td>
+            </tr>
+            <!-- Успешный запрос 5 -->
+            <tr class="status-ok">
+                <td>5</td>
+                <td>ravelin</td>
+                <td>integracia</td>
+                <td>PI.cvi</td>
+                <td>test_ravelin_to_integracia_1716281737187.sit</td>
+                <td><span style="color:#0d9488; font-weight:bold;">OK</span></td>
+                <td>1.89</td>
+            </tr>
+            <!-- Запрос с ошибкой 6 (timeout) -->
+            <tr class="status-error" onclick="toggleError('error_6')">
+                <td>6</td>
+                <td>ravelin</td>
+                <td>esutz</td>
+                <td>PI.cvi</td>
+                <td>test_ravelin_to_esutz_1716281738982.sit</td>
+                <td><span class="status-link">ОШИБКА</span></td>
+                <td>120.00</td>
+            </tr>
+            <tr id="error_6" class="error-row">
+                <td colspan="7">
+                    <div class="error-message">
+                        <pre>Request failed: HTTPConnectionPool(host='localhost', port=8080): Read timed out. (read timeout=120)</pre>
+                        <div class="log-link">
+                            <em>Лог сервера пуст — данные не были записаны.</em>
+                        </div>
+                    </div>
+                </td>
+            </tr>
+
+            <!-- Успешный запрос 7 -->
+            <tr class="status-ok">
+                <td>7</td>
+                <td>ravelin</td>
+                <td>operator_</td>
+                <td>PI.cvi</td>
+                <td>test_ravelin_to_operator_1716281740987.sit</td>
+                <td><span style="color:#0d9488; font-weight:bold;">OK</span></td>
+                <td>1.12</td>
+            </tr>
+            <!-- Успешный запрос 8 -->
+            <tr class="status-ok">
+                <td>8</td>
+                <td>operator_</td>
+                <td>esutz</td>
+                <td>Карта УЗ-03 12 2025.sit</td>
+                <td>test_operator__to_esutz_1716281742489.sit</td>
+                <td><span style="color:#0d9488; font-weight:bold;">OK</span></td>
+                <td>0.88</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <!-- Дополнительная информация (как в реальном отчёте) -->
+    <div style="margin-top: 25px; background-color: #f0f4f8; padding: 12px 18px; border-radius: 8px; font-size: 14px; color: #475569;">
+        <strong>Сохранённые артефакты:</strong><br>
+        <strong>JSON-результаты:</strong> <code>/path/to/autotest_results/20260521_131530/test_results.json</code><br>
+        <strong>HTML-отчёт:</strong> <code>/path/to/autotest_results/20260521_131530/test_report.html</code><br>
+        <strong>Конвертированные файлы:</strong> <code>/path/to/autotest_results/20260521_131530/output/</code><br>
+        <strong>Логи сервера:</strong> <code>/path/to/autotest_results/log/server.log</code> (частично записаны)
+    </div>
+
+    <!-- Подсказка по интерактиву -->
+    <p style="color: #64748b; margin-top: 18px; font-size: 13px; text-align: right;">
+        Кликните на строку с ошибкой, чтобы развернуть детали.
+    </p>
+</body>
+</html>
